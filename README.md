@@ -6,7 +6,7 @@ counts. It is meant for data that roughly follows a power law, where one sample 
 least ten times the size of the other.
 
 **Status:** working baseline. Ordering is good. Reconstructed counts are good on
-synthetic data and poor on real text.
+synthetic data and poor on real text. Repeated small merges are protected against skew.
 
 ## Use
 
@@ -31,7 +31,88 @@ the large list's items stop appearing in the small list gives the exponent and t
 sample's scale. The list lengths then give the vocabulary and the size ratio.
 Details are in [docs/method.md](docs/method.md).
 
-## Results
+## Main metric: RMS rank error
+
+The target is the order of the full population, meaning both samples pooled. The score
+is the root mean square difference between an item's merged rank and its true rank.
+Tied items share their average true rank, so no strict order can reach zero; *floor* is
+the best possible score. *Excess removed* is how much of append's error above the floor
+the merge removes. Means of 20 runs, no counts or sizes given. Reproduce with
+`python experiments/order_rmse.py` (about a minute).
+
+| Data | Ratio | Append | RRF | Merge | Floor | Excess removed | Append, top 500 | Merge, top 500 |
+|---|---|---|---|---|---|---|---|---|
+| synthetic 0.9 | 10 | 2682 | 7244 | 1794 | 1024 | 54% | 6.5 | 6.0 |
+| synthetic 0.9 | 30 | 1818 | 6659 | 1419 | 1072 | 53% | 4.1 | 4.2 |
+| synthetic 0.9 | 100 | 1363 | 4760 | 1257 | 1091 | 39% | 2.4 | 2.8 |
+| synthetic 1.0 | 10 | 2996 | 6581 | 1871 | 1387 | 70% | 6.0 | 3.9 |
+| synthetic 1.0 | 30 | 2144 | 5671 | 1691 | 1453 | 66% | 3.8 | 2.9 |
+| synthetic 1.0 | 100 | 1721 | 3980 | 1549 | 1476 | 70% | 2.2 | 1.9 |
+| synthetic 1.1 | 10 | 3444 | 5746 | 2152 | 1980 | 88% | 5.8 | 3.1 |
+| synthetic 1.1 | 30 | 2644 | 4771 | 2138 | 2054 | 86% | 3.7 | 2.1 |
+| synthetic 1.1 | 100 | 2276 | 3498 | 2106 | 2078 | 86% | 2.2 | 1.5 |
+| synthetic 1.3 | 10 | 3211 | 3805 | 2541 | 2502 | 95% | 6.6 | 2.5 |
+| synthetic 1.3 | 30 | 2734 | 3270 | 2490 | 2477 | 95% | 4.0 | 1.9 |
+| synthetic 1.3 | 100 | 2549 | 2813 | 2469 | 2465 | 95% | 2.5 | 1.4 |
+| python reference | 10 | 212 | 367 | 183 | 135 | 38% | 14.8 | 8.8 |
+| python reference | 30 | 167 | 335 | 158 | 135 | 29% | 8.8 | 5.8 |
+| python reference | 100 | 146 | 258 | 142 | 135 | 29% | 5.4 | 3.9 |
+
+The merge beats append in every run on the full list. On the top 500 it wins on average
+in all rows except synthetic 0.9 at ratios 30 and 100.
+
+On the real text, giving the small list twice its estimated weight lowers the error
+further (`w=2` in `results/order_rmse.csv`), but the same change hurts on synthetic data.
+The weight is the useful part of the size estimate, so it needs a rule that uses no counts.
+
+## Many small merges into a running total
+
+```python
+from powerlaw_merge.running import RunningTotal
+
+first = merge(large_words, small_words)
+total = RunningTotal(first.items, first.counts)
+total.add(next_small_list)      # repeat for every small list
+total.items, total.report()     # report().weight near 0 means the batches look skewed
+```
+
+The starting list is a gamma-Poisson prior. All batches are pooled and compared with it.
+Their evidence about an item with rate r is S / (1 + rho S r), where S is their combined
+size and rho is their measured disagreement beyond sampling noise. Clean batches give
+rho near 0 and count in full. A skew that persists keeps rho large, and the evidence
+then has a ceiling however many batches arrive.
+
+RMS rank error on the top 500 items, with the full list in brackets, after 100 merges
+that together hold twice the tokens of the starting list. Synthetic data, means of 5
+runs. Reproduce with `python experiments/stream.py` (about 3 minutes).
+
+| Exponent | Stream | Never merge | Re-merge each time | Plain addition | Tempered, pooled |
+|---|---|---|---|---|---|
+| 1.0 | same | 27.2 (3436) | 23.0 (2919) | 15.8 (2489) | 15.8 (2489) |
+| 1.0 | topical | 27.2 (3436) | 32.7 (2868) | 25.0 (2596) | 25.0 (2596) |
+| 1.0 | one-topic | 27.2 (3429) | 231.0 (3602) | 195.1 (3849) | 27.1 (3316) |
+| 1.2 | same | 28.1 (4011) | 18.7 (3240) | 16.3 (3004) | 16.3 (3004) |
+| 1.2 | topical | 28.1 (4021) | 23.9 (3515) | 22.7 (3326) | 25.0 (3354) |
+| 1.2 | one-topic | 28.1 (3885) | 99.2 (3627) | 161.2 (3772) | 27.8 (3675) |
+
+*Same*: clean samples. *Topical*: each batch has its own skew. *One-topic*: all batches
+share one skew.
+
+Limits: the starting list is trusted, so a real change in the population is held back
+just like a skew. When skews are independent, tempering can cost a little (topical,
+exponent 1.2). This has not been tested on real text yet.
+
+## Drift at ratios of 10,000 and 100,000
+
+Drift is the RMS change in position of the starting list's top items. It depends almost
+entirely on S, the combined size of all small lists relative to the starting list. For
+the top T items, a skew with relative spread d gives about d T S / (sqrt(3) alpha) ranks
+when S is small, and less than that as S nears 1. In the simulation (alpha 1.2,
+100,000,000 tokens, d = 1.3, plain addition with exact counts), the top 500 moved 2.9
+ranks at S = 0.01, 20 at 0.1 and 102 at 1. The formula gives 3.2, 32 and 315.
+See `experiments/extreme_ratio.py` and `results/extreme_ratio.csv`.
+
+## Secondary results: tau, counts and sizes
 
 Means of 10 runs. *Order* is Kendall's tau-b against the true pooled counts (higher is
 better). *Count error* is the token-weighted geometric mean factor between
@@ -66,11 +147,61 @@ words). Its words are split at random, so both parts follow the same distributio
   worse than append.
 - The estimated size ratio is too low on synthetic data and too high on real text.
 
+## Research notes
+
+### What the experiments showed
+
+1. **Order alone hides the scale; overlap reveals it.** Rescaling a power law only
+   multiplies it by a constant. The exponent and scale come from which large-list items
+   appear in the small list, and from the list lengths.
+2. **The vocabulary has to be finite.** The first version assumed each list ended at a
+   count of one. Its size ratio was 2 to 6 times too low, and it often ordered items
+   worse than append. Modelling the vocabulary fixed the ordering.
+3. **Head slope cannot be read from overlap.** Common items appear in both lists, so
+   their presence says almost nothing. This is the main source of count error on real text.
+4. **Rank error has a floor.** Tied items have no true order. Judge methods by their
+   error above the floor, not by the raw number.
+5. **Size matters mainly as a weight.** On the real text, doubling the small list's
+   weight removed 62 to 67% of the excess error instead of 29 to 38%. It made synthetic
+   data worse, so a fixed setting will not do.
+6. **Skew must be judged in total.** Tempering each batch separately still drifted,
+   because each small skew looks harmless alone. Pooling all batches before comparing
+   them with the starting list stopped it.
+7. **Do not chain `merge()` calls.** Each call forgets how much evidence came before.
+   Use `RunningTotal`.
+8. **At 10,000 to 100,000 times, combined size is what counts.** One merge moves
+   nothing in the top 500. Drift passes the starting list's own sampling error near a
+   combined size of 1%, if every batch shares one skew.
+
+### Does network data follow a power law?
+
+Read from search extracts, not full papers. Check the originals before citing.
+
+| Data | Evidence | Source |
+|---|---|---|
+| DNS lookups by name | Good: name popularity is Zipf-like | [Jung et al. 2002](https://www.cs.princeton.edu/courses/archive/fall06/cos561/papers/jung02.pdf), via [this summary](https://mosharaf.com/blog/2009/11/05/dns-performance-and-the-effectiveness-of-caching/) |
+| Packets by source or destination | Good, but as a two-parameter Zipf-Mandelbrot curve, not a single exponent | [Kepner et al. 2019](https://arxiv.org/abs/1904.04396), [2022](https://arxiv.org/abs/2201.06096) |
+| Traffic volume over time | Mostly no: log-normal fits better | [18-year traffic study](https://arxiv.org/abs/2007.10150) |
+| Routing and topology | Disputed: traceroute sampling can create an apparent power law | [Clauset and Moore 2004](https://arxiv.org/abs/cond-mat/0410059), [Broido and Clauset 2019](https://pmc.ncbi.nlm.nih.gov/articles/PMC6399239) |
+| Firewall rule hits | Skewed, but no rigorous power-law test found. Rule order also affects the counts | [Mohan et al.](https://core.ac.uk/download/225892768.pdf) |
+
+DNS query logs look like the best next dataset. The Zipf-Mandelbrot result supports
+replacing the single exponent, which is also what the real text needs.
+
+### Not tested yet
+
+- Running totals on real text or network data; those results are synthetic only.
+- Tempered merging beyond 100 batches.
+- Real change in the population, which the method resists just as it resists skew.
+- The author's earlier scaling result, which is not in this repository yet.
+
 ## Next steps
 
-1. Write up the existing scaling result in [docs/prior_result.md](docs/prior_result.md)
+1. Find a count-free rule for the small list's weight, scored by RMS rank error.
+2. Write up the existing scaling result in [docs/prior_result.md](docs/prior_result.md)
    and check it against step 1 of the method.
-2. Replace the single exponent with a two-slope or Zipf-Mandelbrot curve for real text.
-3. Correct the bias in alpha caused by noise in the large list's ranks.
-4. Test on a full textbook split by chapter, where the two parts differ in topic.
-5. Add confidence intervals for alpha and the size ratio.
+3. Replace the single exponent with a two-slope or Zipf-Mandelbrot curve for real text.
+4. Correct the bias in alpha caused by noise in the large list's ranks.
+5. Test on a full textbook split by chapter, where the two parts differ in topic.
+6. Add confidence intervals for alpha and the size ratio.
+7. Test on DNS query logs, with names anonymised.

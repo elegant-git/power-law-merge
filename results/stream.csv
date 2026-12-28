@@ -1,0 +1,91 @@
+alpha,stream,merges,method,rmse,rmse_top500,final_pooled_weight
+1.0,same,10,base only,3399.0,27.18,1.0
+1.0,same,10,re-merge,3309.7,26.06,1.0
+1.0,same,10,add,3270.0,25.49,1.0
+1.0,same,10,per batch,3300.0,25.5,1.0
+1.0,same,10,pooled,3270.0,25.49,1.0
+1.0,same,50,base only,3434.0,27.18,1.0
+1.0,same,50,re-merge,3071.0,24.0,1.0
+1.0,same,50,add,2845.3,19.81,1.0
+1.0,same,50,per batch,2889.9,19.8,1.0
+1.0,same,50,pooled,2845.3,19.81,1.0
+1.0,same,100,base only,3435.5,27.18,1.0
+1.0,same,100,re-merge,2919.3,23.02,1.0
+1.0,same,100,add,2489.0,15.84,1.0
+1.0,same,100,per batch,2521.2,15.84,1.0
+1.0,same,100,pooled,2489.0,15.84,1.0
+1.0,topical,10,base only,3399.7,27.18,1.0
+1.0,topical,10,re-merge,3312.2,28.36,1.0
+1.0,topical,10,add,3289.6,27.7,1.0
+1.0,topical,10,per batch,3291.8,26.84,1.0
+1.0,topical,10,pooled,3289.6,26.86,1.0
+1.0,topical,50,base only,3433.5,27.18,1.0
+1.0,topical,50,re-merge,3107.9,31.6,1.0
+1.0,topical,50,add,2932.4,27.34,1.0
+1.0,topical,50,per batch,2930.2,25.31,1.0
+1.0,topical,50,pooled,2932.4,26.63,1.0
+1.0,topical,100,base only,3435.6,27.18,1.0
+1.0,topical,100,re-merge,2867.7,32.66,1.0
+1.0,topical,100,add,2595.7,25.01,1.0
+1.0,topical,100,per batch,2591.4,23.13,1.0
+1.0,topical,100,pooled,2595.7,25.01,1.0
+1.0,one-topic,10,base only,3389.9,27.18,0.043
+1.0,one-topic,10,re-merge,3334.2,41.47,0.043
+1.0,one-topic,10,add,3328.7,39.87,0.043
+1.0,one-topic,10,per batch,3329.5,34.68,0.043
+1.0,one-topic,10,pooled,3324.5,27.13,0.043
+1.0,one-topic,50,base only,3420.2,27.18,0.043
+1.0,one-topic,50,re-merge,3410.0,125.65,0.043
+1.0,one-topic,50,add,3548.3,115.3,0.043
+1.0,one-topic,50,per batch,3541.8,91.24,0.043
+1.0,one-topic,50,pooled,3312.3,27.1,0.043
+1.0,one-topic,100,base only,3429.0,27.18,0.043
+1.0,one-topic,100,re-merge,3601.5,231.03,0.043
+1.0,one-topic,100,add,3848.6,195.09,0.043
+1.0,one-topic,100,per batch,3834.3,155.62,0.043
+1.0,one-topic,100,pooled,3316.5,27.07,0.043
+1.2,same,10,base only,3374.9,28.05,1.0
+1.2,same,10,re-merge,3219.1,26.41,1.0
+1.2,same,10,add,3207.2,26.26,1.0
+1.2,same,10,per batch,3217.7,26.3,1.0
+1.2,same,10,pooled,3207.2,26.19,1.0
+1.2,same,50,base only,3839.9,28.05,1.0
+1.2,same,50,re-merge,3320.4,21.1,1.0
+1.2,same,50,add,3195.4,20.27,1.0
+1.2,same,50,per batch,3224.8,20.32,1.0
+1.2,same,50,pooled,3195.4,20.27,1.0
+1.2,same,100,base only,4010.8,28.05,1.0
+1.2,same,100,re-merge,3240.0,18.67,1.0
+1.2,same,100,add,3004.5,16.33,1.0
+1.2,same,100,per batch,3031.1,16.34,1.0
+1.2,same,100,pooled,3004.5,16.33,1.0
+1.2,topical,10,base only,3375.4,28.05,0.415
+1.2,topical,10,re-merge,3296.9,27.43,0.415
+1.2,topical,10,add,3287.4,27.8,0.415
+1.2,topical,10,per batch,3288.6,27.33,0.415
+1.2,topical,10,pooled,3287.4,27.22,0.415
+1.2,topical,50,base only,3862.1,28.05,0.415
+1.2,topical,50,re-merge,3553.0,26.12,0.415
+1.2,topical,50,add,3457.0,25.4,0.415
+1.2,topical,50,per batch,3453.6,24.78,0.415
+1.2,topical,50,pooled,3457.8,26.23,0.415
+1.2,topical,100,base only,4020.7,28.05,0.415
+1.2,topical,100,re-merge,3514.6,23.89,0.415
+1.2,topical,100,add,3326.3,22.72,0.415
+1.2,topical,100,per batch,3321.4,22.35,0.415
+1.2,topical,100,pooled,3353.5,25.0,0.415
+1.2,one-topic,10,base only,3372.9,28.05,0.041
+1.2,one-topic,10,re-merge,3299.6,33.33,0.041
+1.2,one-topic,10,add,3275.2,40.46,0.041
+1.2,one-topic,10,per batch,3276.9,33.38,0.041
+1.2,one-topic,10,pooled,3276.5,27.83,0.041
+1.2,one-topic,50,base only,3732.5,28.05,0.041
+1.2,one-topic,50,re-merge,3521.5,65.9,0.041
+1.2,one-topic,50,add,3564.4,104.7,0.041
+1.2,one-topic,50,per batch,3567.3,74.5,0.041
+1.2,one-topic,50,pooled,3557.1,27.79,0.041
+1.2,one-topic,100,base only,3884.6,28.05,0.041
+1.2,one-topic,100,re-merge,3626.6,99.22,0.041
+1.2,one-topic,100,add,3771.5,161.25,0.041
+1.2,one-topic,100,per batch,3770.4,115.91,0.041
+1.2,one-topic,100,pooled,3674.9,27.8,0.041
