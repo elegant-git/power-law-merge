@@ -164,8 +164,8 @@ Selected words from one run (all of them are in `results/books_words.csv`):
 
 ### Notes
 
-- **Order holds up for common words.** The first ten merged ranks are within one place
-  of the truth. Over all words, the merge removes 40% of append's excess error above the
+- **Order holds up for common words.** The merged top ten has the same ten words as
+  the true top ten, each within two places. Over all words, the merge removes 40% of append's excess error above the
   best possible score, or 59% with sizes known. The control removes 67%.
 - **RRF beats the lists-only merge on the top 500** (105 against 157). With sizes known
   the merge wins (74).
