@@ -1,0 +1,47 @@
+case,method,measure,mean,sd
+books,append,rmse_100,629,0.00052
+books,append,rmse_500,919.6,7.2
+books,append,rmse_all,1209,3.1
+books,append,tau,0.7351,0.00072
+books,rrf,rmse_100,26.14,0.054
+books,rrf,rmse_500,104.9,0.27
+books,rrf,rmse_all,1111,1.9
+books,rrf,tau,0.7367,0.00038
+books,merge,rmse_100,10.96,0.16
+books,merge,rmse_500,156.8,3.5
+books,merge,rmse_all,930.7,1.4
+books,merge,tau,0.8033,0.00069
+books,"merge, sizes known",rmse_100,7.492,0.13
+books,"merge, sizes known",rmse_500,73.57,2.1
+books,"merge, sizes known",rmse_all,802,3.1
+books,"merge, sizes known",tau,0.8296,0.00089
+books,floor,rmse_100,0.2121,2.8e-17
+books,floor,rmse_500,1.824,2.3e-16
+books,floor,rmse_all,516.5,2.3e-13
+books,merge,count_error,15.49,0.016
+books,"merge, sizes known",count_error,2.519,0.029
+books,merge,size_ratio,3.84,0.036
+books,merge,alpha,0.6083,0.0047
+control,append,rmse_100,1.85,0.29
+control,append,rmse_500,17.88,1.1
+control,append,rmse_all,798.7,9.1
+control,append,tau,0.8289,0.0021
+control,rrf,rmse_100,2.948,0.34
+control,rrf,rmse_500,33.78,2.1
+control,rrf,rmse_all,869.6,8.3
+control,rrf,tau,0.801,0.0019
+control,merge,rmse_100,1.171,0.31
+control,merge,rmse_500,5.702,2.2
+control,merge,rmse_all,610,59
+control,merge,tau,0.8815,0.014
+control,"merge, sizes known",rmse_100,1.054,0.22
+control,"merge, sizes known",rmse_500,7.565,1.4
+control,"merge, sizes known",rmse_all,687.5,63
+control,"merge, sizes known",tau,0.8524,0.015
+control,floor,rmse_100,0.2121,2.8e-17
+control,floor,rmse_500,1.824,2.3e-16
+control,floor,rmse_all,516.5,2.3e-13
+control,merge,count_error,2.324,0.58
+control,"merge, sizes known",count_error,2.215,0.44
+control,merge,size_ratio,6.069,3.5
+control,merge,alpha,1.327,0.093

@@ -112,6 +112,98 @@ when S is small, and less than that as S nears 1. In the simulation (alpha 1.2,
 ranks at S = 0.01, 20 at 0.1 and 102 at 1. The formula gives 3.2, 32 and 315.
 See `experiments/extreme_ratio.py` and `results/extreme_ratio.csv`.
 
+## Test on two books: Pride and Prejudice and Alice in Wonderland
+
+Each book's words were counted and ranked, the counts were dropped, and the two lists
+were merged. The result was scored against the combined list made with the true counts.
+
+| | Pride and Prejudice | Alice's Adventures in Wonderland | Combined |
+|---|---|---|---|
+| Words | 122,141 | 26,693 | 148,834 |
+| Distinct words | 6,346 | 2,632 | 7,396 |
+
+RMS rank error against the true combined list, lower is better. Means of 20 random tie
+orders.
+
+| Method | Top 100 | Top 500 | All words | Kendall's tau |
+|---|---|---|---|---|
+| Append | 629.0 | 919.6 | 1209 | 0.735 |
+| RRF | 26.1 | 104.9 | 1111 | 0.737 |
+| **Merge, lists only** | 11.0 | 156.8 | 931 | 0.803 |
+| **Merge, sizes known** | 7.5 | 73.6 | 802 | 0.830 |
+| Best possible | 0.2 | 1.8 | 516 |  |
+
+Control: the same sizes, but both parts drawn at random from the two books mixed
+together, so the only difference between the lists is size and chance.
+
+| Method | Top 100 | Top 500 | All words | Kendall's tau |
+|---|---|---|---|---|
+| Append | 1.9 | 17.9 | 799 | 0.829 |
+| RRF | 2.9 | 33.8 | 870 | 0.801 |
+| **Merge, lists only** | 1.2 | 5.7 | 610 | 0.881 |
+| **Merge, sizes known** | 1.1 | 7.6 | 688 | 0.852 |
+| Best possible | 0.2 | 1.8 | 516 |  |
+
+Selected words from one run (all of them are in `results/books_words.csv`):
+
+| Word | True rank | Merged rank | True count | Merged count | Merged count, sizes known |
+|---|---|---|---|---|---|
+| the | 1 | 1 | 5,975 | 191 | 1,997 |
+| to | 2 | 2 | 4,892 | 121 | 1,249 |
+| and | 3 | 3 | 4,457 | 93 | 975 |
+| of | 4 | 4 | 4,125 | 92 | 934 |
+| a | 5 | 6 | 2,586 | 66 | 679 |
+| i | 6 | 7 | 2,479 | 64 | 645 |
+| her | 7 | 5 | 2,473 | 67 | 668 |
+| she | 8 | 8 | 2,251 | 55 | 562 |
+| in | 9 | 9 | 2,249 | 54 | 548 |
+| was | 10 | 10 | 2,203 | 50 | 508 |
+| alice | 58 | 153 | 386 | 11 | 119 |
+| off | 145 | 188 | 135 | 10 | 97 |
+| catherine | 173 | 230 | 110 | 8 | 76 |
+
+### Notes
+
+- **Order holds up for common words.** The first ten merged ranks are within one place
+  of the truth. Over all words, the merge removes 40% of append's excess error above the
+  best possible score, or 59% with sizes known. The control removes 67%.
+- **RRF beats the lists-only merge on the top 500** (105 against 157). With sizes known
+  the merge wins (74).
+- **Reconstructed counts fail without sizes.** They are off by a typical factor of
+  15, against 2.5 with sizes known. "the" comes out at 191 instead of 5,975.
+- **Why:** the method reads the exponent from which words of the large list appear in
+  the small one. Here words are missing because the books differ, not only because Alice
+  is short. That flattens the curve: the fitted exponent is 0.61, against 1.33 in the
+  control. The estimated size ratio, 3.8 against a true 4.6, is close, but it comes
+  from the same bad fit and should not be trusted.
+- **Names are the largest misses.** "alice" is true rank 58 but merged rank 153, because it
+  appears in one book only.
+- **This is outside the intended range.** The method assumes one source and a size ratio
+  of at least 10. This test breaks both, so it is a stress test.
+- `RunningTotal` was not used. It is built to resist a small text that differs, and here
+  the target is the plain sum of both.
+
+### References and reproduction
+
+- Jane Austen, *Pride and Prejudice*. Project Gutenberg ebook 1342,
+  <https://www.gutenberg.org/ebooks/1342>
+- Lewis Carroll, *Alice's Adventures in Wonderland*. Project Gutenberg ebook 11,
+  <https://www.gutenberg.org/ebooks/11>
+- Copies used: GITenberg mirrors of the same ebooks, because gutenberg.org was not
+  reachable from the test machine. Current Gutenberg files may be newer editions, so
+  counts can differ slightly.
+  - [Pride-and-Prejudice_1342](https://github.com/GITenberg/Pride-and-Prejudice_1342),
+    file `1342-0.txt` (updated March 10, 2018), commit `81db45c`, SHA-256 `48e05228...`
+  - [Alice-s-Adventures-in-Wonderland_11](https://github.com/GITenberg/Alice-s-Adventures-in-Wonderland_11),
+    file `11-0.txt` (updated October 6, 2016), commit `7f18748`, SHA-256 `49a0b272...`
+
+Words are lower-cased runs of letters, with apostrophes kept inside a word. The Project
+Gutenberg header and license are removed first. The texts are not stored here.
+
+```bash
+python experiments/books.py 1342-0.txt 11-0.txt     # a few seconds
+```
+
 ## Secondary results: tau, counts and sizes
 
 Means of 10 runs. *Order* is Kendall's tau-b against the true pooled counts (higher is
@@ -202,6 +294,8 @@ replacing the single exponent, which is also what the real text needs.
    and check it against step 1 of the method.
 3. Replace the single exponent with a two-slope or Zipf-Mandelbrot curve for real text.
 4. Correct the bias in alpha caused by noise in the large list's ranks.
-5. Test on a full textbook split by chapter, where the two parts differ in topic.
-6. Add confidence intervals for alpha and the size ratio.
-7. Test on DNS query logs, with names anonymised.
+5. Make the exponent fit robust to texts that differ in vocabulary, which broke the
+   counts in the two-book test.
+6. Test on a full textbook split by chapter, where the two parts differ in topic.
+7. Add confidence intervals for alpha and the size ratio.
+8. Test on DNS query logs, with names anonymised.
