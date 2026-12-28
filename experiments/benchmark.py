@@ -24,10 +24,7 @@ def score(big, small, rng):
     row = {"tau_append": tau(append(a, b), truth), "tau_rrf": tau(reciprocal_rank(a, b), truth)}
     for label, sizes in (("blind", ()), ("sizes", (na, nb))):
         m = merge(a, b, *sizes)
-        true = np.array([truth[w] for w in m.items], float)
-        err = np.abs(np.log2(m.counts / true))
         row[f"tau_{label}"] = tau(m.items, truth)
-        row[f"fold_{label}"] = 2 ** np.average(err, weights=true)   # token-weighted
         row["alpha_hat"] = m.alpha
         if label == "blind":
             row["ratio_hat"] = m.size_ratio

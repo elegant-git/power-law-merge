@@ -49,11 +49,8 @@ def evaluate(big, small, seed):
     for top in TOPS:
         best = sorted(orders["merge"], key=lambda w: -truth[w])
         row["floor", f"rmse_{top or 'all'}"] = rank_rmse(best, truth, top)
-    for name, m in (("merge", blind), ("merge, sizes known", sized)):
-        true = np.array([truth[w] for w in m.items], float)
-        row[name, "count_error"] = 2 ** np.average(np.abs(np.log2(m.counts / true)), weights=true)
     row["merge", "size_ratio"], row["merge", "alpha"] = blind.size_ratio, blind.alpha
-    return row, blind, sized
+    return row, blind.items, sized.items
 
 
 def main(pride, alice):
@@ -85,19 +82,18 @@ def main(pride, alice):
 
     # Word-by-word comparison for the first run.
     _, blind, sized = evaluate(big, small, 0)
-    err = rank_errors(blind.items, truth)
-    known = dict(zip(sized.items, sized.counts))
+    err = rank_errors(blind, truth)
+    known = {w: i for i, w in enumerate(sized, 1)}
     with (RESULTS / "books_words.csv").open("w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
-        w.writerow(["word", "true_rank", "merged_rank", "true_count", "merged_count",
-                    "merged_count_sizes_known", "count_pride", "count_alice"])
-        table = sorted(((i - e, i, word, c) for i, (word, c, e) in
-                        enumerate(zip(blind.items, blind.counts, err), 1)))
-        for true_rank, i, word, c in table:
-            w.writerow([word, f"{true_rank:g}", i, truth[word], round(c), round(known[word]),
+        w.writerow(["word", "true_rank", "merged_rank", "merged_rank_sizes_known",
+                    "true_count", "count_pride", "count_alice"])
+        table = sorted(((i - e, i, word) for i, (word, e) in enumerate(zip(blind, err), 1)))
+        for true_rank, i, word in table:
+            w.writerow([word, f"{true_rank:g}", i, known[word], truth[word],
                         big[word], small[word]])
     for row in table[:25]:
-        print(f"{row[0]:g}", row[1], row[2], truth[row[2]], round(row[3]), round(known[row[2]]), big[row[2]], small[row[2]])
+        print(f"{row[0]:g}", row[1], row[2], known[row[2]], truth[row[2]], big[row[2]], small[row[2]])
     print("largest misses in true top 200:")
     for row in sorted(table[:200], key=lambda r: -abs(r[1] - r[0]))[:12]:
         print(f"{row[0]:g}", row[1], row[2], "pride", big[row[2]], "alice", small[row[2]])

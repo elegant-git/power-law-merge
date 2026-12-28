@@ -1,12 +1,26 @@
 # power-law-merge
 
-Merge two frequency-ranked lists, such as the words of a large and a small text, after
-the counts have been removed. The output is one merged ranking with reconstructed
-counts. It is meant for data that roughly follows a power law, where one sample is at
-least ten times the size of the other.
+**Goal:** recover the order of the combined data without ever seeing the counts.
 
-**Status:** working baseline. Ordering is good. Reconstructed counts are good on
-synthetic data and poor on real text. Repeated small merges are protected against skew.
+Take two lists ranked by frequency, such as the words of a large and a small text, with
+the counts removed. The output is one merged order, as close as possible to the order
+the combined counts would give. It is meant for data that roughly follows a
+[power law](https://en.wikipedia.org/wiki/Power_law), where one sample is at least ten
+times the size of the other.
+
+**Status:** working baseline. Over the full list, a single merge has beaten keeping
+the large list's order in every test so far. On the top 500 there are exceptions, shown
+below. Repeated small merges are protected against skew.
+
+## Background
+
+- [Power law](https://en.wikipedia.org/wiki/Power_law): one quantity varies as a fixed
+  power of another. Here, frequency falls as a power of rank.
+- [Zipf's law](https://en.wikipedia.org/wiki/Zipf%27s_law): the case best known from word
+  frequencies, where frequency is roughly proportional to 1 / rank.
+- [Zipf-Mandelbrot law](https://en.wikipedia.org/wiki/Zipf%E2%80%93Mandelbrot_law): adds
+  a shift to the rank, which bends the curve for the most common items. It is a
+  candidate for the next version of the model.
 
 ## Use
 
@@ -21,7 +35,7 @@ from powerlaw_merge import merge
 
 m = merge(large_words, small_words)                    # most frequent first, no counts
 m = merge(large_words, small_words, 1_000_000, 50_000) # token totals known
-m.items, m.counts, m.frequencies, m.alpha, m.size_ratio
+m.items     # the merged order
 ```
 
 ## How it works
@@ -29,6 +43,7 @@ m.items, m.counts, m.frequencies, m.alpha, m.size_ratio
 The order alone does not show the scale, but overlap and list length do. How quickly
 the large list's items stop appearing in the small list gives the exponent and the small
 sample's scale. The list lengths then give the vocabulary and the size ratio.
+These put both lists on one scale, so they can be sorted together.
 Details are in [docs/method.md](docs/method.md).
 
 ## Main metric: RMS rank error
@@ -71,7 +86,7 @@ The weight is the useful part of the size estimate, so it needs a rule that uses
 from powerlaw_merge.running import RunningTotal
 
 first = merge(large_words, small_words)
-total = RunningTotal(first.items, first.counts)
+total = RunningTotal(first.items, first.weights)
 total.add(next_small_list)      # repeat for every small list
 total.items, total.report()     # report().weight near 0 means the batches look skewed
 ```
@@ -146,33 +161,32 @@ together, so the only difference between the lists is size and chance.
 
 Selected words from one run (all of them are in `results/books_words.csv`):
 
-| Word | True rank | Merged rank | True count | Merged count | Merged count, sizes known |
-|---|---|---|---|---|---|
-| the | 1 | 1 | 5,975 | 191 | 1,997 |
-| to | 2 | 2 | 4,892 | 121 | 1,249 |
-| and | 3 | 3 | 4,457 | 93 | 975 |
-| of | 4 | 4 | 4,125 | 92 | 934 |
-| a | 5 | 6 | 2,586 | 66 | 679 |
-| i | 6 | 7 | 2,479 | 64 | 645 |
-| her | 7 | 5 | 2,473 | 67 | 668 |
-| she | 8 | 8 | 2,251 | 55 | 562 |
-| in | 9 | 9 | 2,249 | 54 | 548 |
-| was | 10 | 10 | 2,203 | 50 | 508 |
-| alice | 58 | 153 | 386 | 11 | 119 |
-| off | 145 | 188 | 135 | 10 | 97 |
-| catherine | 173 | 230 | 110 | 8 | 76 |
+| Word | True rank | Merged rank | Merged rank, sizes known |
+|---|---|---|---|
+| the | 1 | 1 | 1 |
+| to | 2 | 2 | 2 |
+| and | 3 | 3 | 3 |
+| of | 4 | 4 | 4 |
+| a | 5 | 6 | 5 |
+| i | 6 | 7 | 7 |
+| her | 7 | 5 | 6 |
+| she | 8 | 8 | 8 |
+| in | 9 | 9 | 9 |
+| was | 10 | 10 | 10 |
+| alice | 58 | 153 | 104 |
+| off | 145 | 188 | 144 |
+| catherine | 173 | 230 | 217 |
 
 ### Notes
 
 - **Order holds up for common words.** The merged top ten has the same ten words as
-  the true top ten, each within two places. Over all words, the merge removes 40% of append's excess error above the
-  best possible score, or 59% with sizes known. The control removes 67%.
+  the true top ten, each within two places. Over all words, the merge removes 40% of
+  append's excess error above the best possible score, or 59% with sizes known. The
+  control removes 67%.
 - **RRF beats the lists-only merge on the top 500** (105 against 157). With sizes known
   the merge wins (74).
-- **Reconstructed counts fail without sizes.** They are off by a typical factor of
-  15, against 2.5 with sizes known. "the" comes out at 191 instead of 5,975.
-- **Why:** the method reads the exponent from which words of the large list appear in
-  the small one. Here words are missing because the books differ, not only because Alice
+- **Why the control does better:** the method reads the exponent from which words of the large list appear in
+  the small one. In the books, words are missing because the books differ, not only because Alice
   is short. That flattens the curve: the fitted exponent is 0.61, against 1.33 in the
   control. The estimated size ratio, 3.8 against a true 4.6, is close, but it comes
   from the same bad fit and should not be trusted.
@@ -204,39 +218,38 @@ Gutenberg header and license are removed first. The texts are not stored here.
 python experiments/books.py 1342-0.txt 11-0.txt     # a few seconds
 ```
 
-## Secondary results: tau, counts and sizes
+## Secondary results: Kendall's tau
 
 Means of 10 runs. *Order* is Kendall's tau-b against the true pooled counts (higher is
-better). *Count error* is the token-weighted geometric mean factor between
-reconstructed and true counts (1.00x is perfect). *Append* keeps the large list's order and adds
+better). *Append* keeps the large list's order and adds
 new items at the end. *RRF* is reciprocal rank fusion. Ties are shuffled before the
 counts are removed, so the order leaks nothing.
 
-| Data | True ratio | Estimated ratio | Alpha | Order: append | Order: RRF | Order: merge | Order: merge, sizes known | Count error | Count error, sizes known |
-|---|---|---|---|---|---|---|---|---|---|
-| synthetic a=0.9 | 10 | 4.8 | 0.93 | 0.915 | 0.751 | 0.948 | 0.957 | 1.91x | 1.07x |
-| synthetic a=0.9 | 30 | 15.9 | 0.91 | 0.946 | 0.812 | 0.959 | 0.962 | 1.93x | 1.05x |
-| synthetic a=0.9 | 100 | 45.3 | 0.92 | 0.960 | 0.896 | 0.963 | 0.965 | 2.19x | 1.06x |
-| synthetic a=1.0 | 10 | 6.0 | 1.03 | 0.903 | 0.777 | 0.944 | 0.937 | 1.53x | 1.11x |
-| synthetic a=1.0 | 30 | 16.9 | 1.04 | 0.933 | 0.838 | 0.947 | 0.944 | 1.61x | 1.12x |
-| synthetic a=1.0 | 100 | 56.0 | 1.03 | 0.947 | 0.903 | 0.951 | 0.951 | 1.68x | 1.08x |
-| synthetic a=1.1 | 10 | 6.6 | 1.15 | 0.877 | 0.787 | 0.925 | 0.903 | 1.32x | 1.13x |
-| synthetic a=1.1 | 30 | 20.7 | 1.13 | 0.908 | 0.842 | 0.925 | 0.918 | 1.30x | 1.09x |
-| synthetic a=1.1 | 100 | 69.8 | 1.13 | 0.920 | 0.891 | 0.925 | 0.924 | 1.36x | 1.08x |
-| synthetic a=1.3 | 10 | 7.8 | 1.36 | 0.802 | 0.752 | 0.850 | 0.833 | 1.18x | 1.11x |
-| synthetic a=1.3 | 30 | 23.8 | 1.35 | 0.832 | 0.792 | 0.849 | 0.846 | 1.16x | 1.09x |
-| synthetic a=1.3 | 100 | 79.2 | 1.32 | 0.844 | 0.826 | 0.850 | 0.849 | 1.22x | 1.07x |
-| python reference | 10 | 25.3 | 1.37 | 0.908 | 0.822 | 0.923 | 0.905 | 5.93x | 2.65x |
-| python reference | 30 | 68.9 | 1.21 | 0.931 | 0.855 | 0.936 | 0.937 | 4.28x | 1.89x |
-| python reference | 100 | 139.5 | 1.02 | 0.941 | 0.899 | 0.943 | 0.944 | 1.89x | 1.41x |
+| Data | True ratio | Estimated ratio | Alpha | Order: append | Order: RRF | Order: merge | Order: merge, sizes known |
+|---|---|---|---|---|---|---|---|
+| synthetic a=0.9 | 10 | 4.8 | 0.93 | 0.915 | 0.751 | 0.948 | 0.957 |
+| synthetic a=0.9 | 30 | 15.9 | 0.91 | 0.946 | 0.812 | 0.959 | 0.962 |
+| synthetic a=0.9 | 100 | 45.3 | 0.92 | 0.960 | 0.896 | 0.963 | 0.965 |
+| synthetic a=1.0 | 10 | 6.0 | 1.03 | 0.903 | 0.777 | 0.944 | 0.937 |
+| synthetic a=1.0 | 30 | 16.9 | 1.04 | 0.933 | 0.838 | 0.947 | 0.944 |
+| synthetic a=1.0 | 100 | 56.0 | 1.03 | 0.947 | 0.903 | 0.951 | 0.951 |
+| synthetic a=1.1 | 10 | 6.6 | 1.15 | 0.877 | 0.787 | 0.925 | 0.903 |
+| synthetic a=1.1 | 30 | 20.7 | 1.13 | 0.908 | 0.842 | 0.925 | 0.918 |
+| synthetic a=1.1 | 100 | 69.8 | 1.13 | 0.920 | 0.891 | 0.925 | 0.924 |
+| synthetic a=1.3 | 10 | 7.8 | 1.36 | 0.802 | 0.752 | 0.850 | 0.833 |
+| synthetic a=1.3 | 30 | 23.8 | 1.35 | 0.832 | 0.792 | 0.849 | 0.846 |
+| synthetic a=1.3 | 100 | 79.2 | 1.32 | 0.844 | 0.826 | 0.850 | 0.849 |
+| python reference | 10 | 25.3 | 1.37 | 0.908 | 0.822 | 0.923 | 0.905 |
+| python reference | 30 | 68.9 | 1.21 | 0.931 | 0.855 | 0.936 | 0.937 |
+| python reference | 100 | 139.5 | 1.02 | 0.941 | 0.899 | 0.943 | 0.944 |
 
 Synthetic data has 1,000,000 tokens in the large sample and a 50,000-item vocabulary.
 The real text is the Python language reference that ships with Python (about 75,000
 words). Its words are split at random, so both parts follow the same distribution.
 
 - Without sizes, the merge orders items better than append in every row.
-- With sizes known, counts improve, but on real text at ratio 10 the order is slightly
-  worse than append.
+- Knowing the sizes does not reliably help the order. On real text at ratio 10 it is
+  slightly worse than append.
 - The estimated size ratio is too low on synthetic data and too high on real text.
 
 ## Research notes
@@ -250,7 +263,7 @@ words). Its words are split at random, so both parts follow the same distributio
    count of one. Its size ratio was 2 to 6 times too low, and it often ordered items
    worse than append. Modelling the vocabulary fixed the ordering.
 3. **Head slope cannot be read from overlap.** Common items appear in both lists, so
-   their presence says almost nothing. This is the main source of count error on real text.
+   their presence says almost nothing about the slope there.
 4. **Rank error has a floor.** Tied items have no true order. Judge methods by their
    error above the floor, not by the raw number.
 5. **Size matters mainly as a weight.** On the real text, doubling the small list's
@@ -292,10 +305,11 @@ replacing the single exponent, which is also what the real text needs.
 1. Find a count-free rule for the small list's weight, scored by RMS rank error.
 2. Write up the existing scaling result in [docs/prior_result.md](docs/prior_result.md)
    and check it against step 1 of the method.
-3. Replace the single exponent with a two-slope or Zipf-Mandelbrot curve for real text.
+3. Replace the single exponent with a two-slope or
+   [Zipf-Mandelbrot](https://en.wikipedia.org/wiki/Zipf%E2%80%93Mandelbrot_law) curve for real text.
 4. Correct the bias in alpha caused by noise in the large list's ranks.
-5. Make the exponent fit robust to texts that differ in vocabulary, which broke the
-   counts in the two-book test.
+5. Make the exponent fit robust to texts that differ in vocabulary, which distorted
+   it in the two-book test.
 6. Test on a full textbook split by chapter, where the two parts differ in topic.
 7. Add confidence intervals for alpha and the size ratio.
 8. Test on DNS query logs, with names anonymised.

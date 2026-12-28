@@ -28,7 +28,7 @@ class SourceReport:
 
 class RunningTotal:
     def __init__(self, items, counts, temper: bool = True):
-        """`temper=False` gives plain addition of reconstructed counts."""
+        """`temper=False` gives plain addition, with no protection against skew."""
         self._items = list(items)
         self.index = {w: i for i, w in enumerate(self._items)}
         if len(self.index) != len(self._items) or len(self._items) != len(counts):

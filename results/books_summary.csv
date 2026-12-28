@@ -18,8 +18,6 @@ books,"merge, sizes known",tau,0.8296,0.00089
 books,floor,rmse_100,0.2121,2.8e-17
 books,floor,rmse_500,1.824,2.3e-16
 books,floor,rmse_all,516.5,2.3e-13
-books,merge,count_error,15.49,0.016
-books,"merge, sizes known",count_error,2.519,0.029
 books,merge,size_ratio,3.84,0.036
 books,merge,alpha,0.6083,0.0047
 control,append,rmse_100,1.85,0.29
@@ -41,7 +39,5 @@ control,"merge, sizes known",tau,0.8524,0.015
 control,floor,rmse_100,0.2121,2.8e-17
 control,floor,rmse_500,1.824,2.3e-16
 control,floor,rmse_all,516.5,2.3e-13
-control,merge,count_error,2.324,0.58
-control,"merge, sizes known",count_error,2.215,0.44
 control,merge,size_ratio,6.069,3.5
 control,merge,alpha,1.327,0.093

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "powerlaw-merge"
 version = "0.1.0"
-description = "Merge rank-ordered power-law lists of very different sizes after the counts have been removed"
+description = "Recover the merged order of rank-ordered power-law lists without seeing the counts"
 requires-python = ">=3.10"
 dependencies = ["numpy", "scipy"]
 

@@ -1,4 +1,4 @@
-"""Merge two rank-ordered lists whose counts have been removed.
+"""Recover one merged order from two rank-ordered lists whose counts were removed.
 
 Input is two lists of distinct items, most frequent first. The method assumes
 that both were sampled from one distribution that is close to a power law,
@@ -25,13 +25,9 @@ class InclusionFit:
 @dataclass(frozen=True)
 class MergeResult:
     items: list            # merged order, most frequent first
-    counts: np.ndarray     # reconstructed pooled counts, same order
+    weights: np.ndarray    # internal sorting weights, same order; not count estimates
     alpha: float           # exponent from the inclusion curve
     size_ratio: float      # tokens in large / tokens in small (given or estimated)
-
-    @property
-    def frequencies(self) -> np.ndarray:
-        return self.counts / self.counts.sum()
 
 
 def fit_inclusion(large: Sequence[Hashable], small: Sequence[Hashable],
@@ -135,7 +131,10 @@ def _curve_known_size(alpha: float, length: int, tokens: float) -> np.ndarray:
 def merge(large: Sequence[Hashable], small: Sequence[Hashable],
           large_size: float | None = None, small_size: float | None = None,
           head_fraction: float = 0.25) -> MergeResult:
-    """Merge two count-free ranked lists into one list with reconstructed counts.
+    """Merge two count-free ranked lists into one order.
+
+    Items are sorted by the sum of their expected counts in the two samples. Those
+    sums only serve as sorting weights and should not be read as count estimates.
 
     Pass both token totals when they are known. Without them, the scale comes from
     the lists alone: the inclusion curve gives alpha and the small sample's scale,

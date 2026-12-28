@@ -54,7 +54,7 @@ def run(ratio, kind, seed):
     first = batch()
     m = merge(base, first)
     rows.append((ratio, kind, 1, "merge()", *measure(positions(m.items), start), 1 / m.size_ratio))
-    known = dict(zip(m.items, m.counts))
+    known = dict(zip(m.items, m.weights))
     total = RunningTotal(base, np.sort([known[w] for w in base])[::-1])
     for step in range(1, MARKS[-1] + 1):
         rep = total.add(first if step == 1 else batch())

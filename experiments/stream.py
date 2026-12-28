@@ -36,11 +36,11 @@ def run(kind, alpha, seed):
         return strip_counts({i: int(c) for i, c in enumerate(draw) if c}, rng)
 
     first = batch()
-    start = merge(base, first)      # sets the starting counts; `first` is then the first batch
+    start = merge(base, first)      # sets the starting weights; `first` is then the first batch
     pos = {w: i for i, w in enumerate(base)}
-    counts0 = dict(zip(start.items, start.counts))
-    # starting counts by base rank, so the starting order is exactly the base order
-    curve = np.sort([counts0[w] for w in base])[::-1]
+    weights0 = dict(zip(start.items, start.weights))
+    # starting weights by base rank, so the starting order is exactly the base order
+    curve = np.sort([weights0[w] for w in base])[::-1]
     runs = {"re-merge": None, "add": RunningTotal(base, curve, temper=False),
             "per batch": RunningTotal(base, curve), "pooled": RunningTotal(base, curve)}
     remerged, seen, out = base, list(base), {}

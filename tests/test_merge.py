@@ -36,21 +36,18 @@ def test_size_ratio_within_factor_of_three():
     assert 10 < merge(a, b).size_ratio < 90
 
 
-def test_known_sizes_recover_total_and_counts():
+def test_known_sizes_also_beat_append():
     big, small, a, b = pair(1.0, 10)
-    m = merge(a, b, sum(big.values()), sum(small.values()))
     truth = big + small
-    true = np.array([truth[w] for w in m.items], float)
-    assert m.counts.sum() == pytest.approx(true.sum(), rel=1e-6)
-    assert 2 ** np.average(np.abs(np.log2(m.counts / true)), weights=true) < 1.3
+    m = merge(a, b, sum(big.values()), sum(small.values()))
+    assert tau(m.items, truth) > tau(append(a, b), truth)
 
 
 def test_output_is_ordered_union():
     _, _, a, b = pair(1.0, 10)
     m = merge(a, b)
     assert set(m.items) == set(a) | set(b) and len(m.items) == len(set(m.items))
-    assert (np.diff(m.counts) <= 0).all()
-    assert m.frequencies.sum() == pytest.approx(1)
+    assert (np.diff(m.weights) <= 0).all()
 
 
 def test_bad_input_rejected():
